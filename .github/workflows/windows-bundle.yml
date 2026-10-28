@@ -1,0 +1,74 @@
+name: Paquet Windows
+
+on:
+  workflow_dispatch:
+
+env:
+  FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
+
+jobs:
+  bundle:
+    runs-on: windows-latest
+    name: Construire et essayer le paquet Windows
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v5
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Build bundle
+        run: python tools/build_windows_bundle.py
+
+      - name: Unzip bundle
+        shell: pwsh
+        run: |
+          $zip = Get-ChildItem dist/biblio-ecole-windows-*.zip | Select-Object -First 1
+          Expand-Archive $zip.FullName -DestinationPath "$env:RUNNER_TEMP\essai"
+
+      - name: Create administrator with the embedded Python
+        shell: pwsh
+        working-directory: ${{ runner.temp }}\essai\biblio-ecole
+        run: |
+          .\python\python.exe -c "import sys; sys.path.insert(0, 'app/tools'); import windows_launcher as w; w.prepare(w.data_dir()); import django; django.setup(); from django.core.management import call_command; call_command('migrate', interactive=False, verbosity=0); from django.contrib.auth import get_user_model; get_user_model().objects.create_superuser('essai', '', 'essai-123')"
+          if (-not (Test-Path donnees\db.sqlite3)) { throw "database missing in donnees" }
+
+      - name: Start the library and check it answers
+        shell: pwsh
+        working-directory: ${{ runner.temp }}\essai\biblio-ecole
+        run: |
+          $server = Start-Process -FilePath cmd.exe -ArgumentList '/c', '"Demarrer la bibliotheque.bat"' -PassThru -RedirectStandardOutput server.log -RedirectStandardError server.err
+          $ok = $false
+          for ($i = 0; $i -lt 30; $i++) {
+            Start-Sleep -Seconds 1
+            try { $r = Invoke-WebRequest http://127.0.0.1:8427/staff/login/ -UseBasicParsing; if ($r.StatusCode -eq 200) { $ok = $true; break } } catch {}
+          }
+          Get-Content server.log, server.err -ErrorAction SilentlyContinue
+          if (-not $ok) { throw "server did not answer" }
+          if ($r.Content -notmatch 'Connexion du personnel') { throw "unexpected login page" }
+          $css = [regex]::Match($r.Content, '/static/[^"]+\.css').Value
+          if ($css) { (Invoke-WebRequest "http://127.0.0.1:8427$css" -UseBasicParsing).StatusCode }
+          Stop-Process -Id $server.Id -Force
+          Get-Process python -ErrorAction SilentlyContinue | Stop-Process -Force
+
+      - name: Backup and autostart
+        shell: pwsh
+        working-directory: ${{ runner.temp }}\essai\biblio-ecole
+        run: |
+          "" | .\python\python.exe app\tools\windows_launcher.py backup
+          if (-not (Get-ChildItem donnees\sauvegardes\*.tar.gz)) { throw "no backup" }
+          .\python\python.exe app\tools\windows_launcher.py autostart on
+          $startup = Join-Path $env:APPDATA "Microsoft\Windows\Start Menu\Programs\Startup\Bibliotheque de l'ecole.bat"
+          Get-Content $startup
+          .\python\python.exe app\tools\windows_launcher.py autostart off
+          if (Test-Path $startup) { throw "autostart file not removed" }
+
+      - name: Upload bundle
+        uses: actions/upload-artifact@v4
+        with:
+          name: biblio-ecole-windows
+          path: dist/biblio-ecole-windows-*.zip
+          retention-days: 30

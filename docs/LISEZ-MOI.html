@@ -1,0 +1,166 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bibliothèque de l'école – guide</title>
+<style>
+  :root { --text: #1d2125; --muted: #5a6470; --line: #d9dee3; --accent: #0b5cad; --note: #fff7e0; --bg: #ffffff; }
+  @media (prefers-color-scheme: dark) {
+    :root { --text: #e8eaed; --muted: #a9b1ba; --line: #3a4048; --accent: #6fb1f2; --note: #3a3220; --bg: #1e2124; }
+  }
+  body { background: var(--bg); color: var(--text); font: 17px/1.55 system-ui, "Segoe UI", sans-serif; max-width: 46rem; margin: 0 auto; padding: 1.5rem 1rem 4rem; }
+  h1 { font-size: 1.8rem; margin-bottom: .2rem; }
+  h2 { font-size: 1.3rem; margin-top: 2.2rem; padding-top: .8rem; border-top: 1px solid var(--line); }
+  h3 { font-size: 1.05rem; margin-bottom: .3rem; }
+  .sous-titre { color: var(--muted); margin-top: 0; }
+  code, kbd { font-family: ui-monospace, Consolas, monospace; font-size: .92em; background: color-mix(in srgb, var(--line) 45%, transparent); padding: .05em .3em; border-radius: 4px; }
+  .bouton { font-weight: 600; white-space: nowrap; }
+  .note { background: var(--note); border-left: 4px solid #e0a800; padding: .6rem .9rem; border-radius: 4px; }
+  a { color: var(--accent); }
+  li { margin: .25rem 0; }
+  nav ol { columns: 2; column-gap: 2rem; padding-left: 1.2rem; }
+  @media (max-width: 34rem) { nav ol { columns: 1; } }
+  @media print { nav { display: none; } h2 { break-after: avoid; } }
+</style>
+</head>
+<body>
+<h1>Bibliothèque de l'école</h1>
+<p class="sous-titre">Guide d'installation et d'utilisation sur le PC de l'école (Windows)</p>
+
+<p>L'application fonctionne entièrement sur ce PC : rien n'est envoyé sur Internet et aucune installation n'est nécessaire. Elle s'utilise dans le navigateur (Edge, Chrome ou Firefox).</p>
+
+<nav>
+<ol>
+  <li><a href="#installer">Installer</a></li>
+  <li><a href="#premier">Premier démarrage</a></li>
+  <li><a href="#quotidien">Démarrer et arrêter</a></li>
+  <li><a href="#auto">Démarrage automatique</a></li>
+  <li><a href="#pret">Durée de prêt</a></li>
+  <li><a href="#eleves">Classes et élèves</a></li>
+  <li><a href="#livres">Livres</a></li>
+  <li><a href="#etiquettes">Imprimer les étiquettes</a></li>
+  <li><a href="#douchette">Prêts et retours à la douchette</a></li>
+  <li><a href="#sauvegarde">Sauvegarder</a></li>
+  <li><a href="#maj">Mettre à jour</a></li>
+  <li><a href="#problemes">En cas de problème</a></li>
+</ol>
+</nav>
+
+<h2 id="installer">1. Installer</h2>
+<ol>
+  <li>Copiez le fichier <code>biblio-ecole-windows-….zip</code> sur le PC (clé USB ou téléchargement).</li>
+  <li>S'il vient d'Internet : clic droit sur le fichier ZIP → <span class="bouton">Propriétés</span> → cochez <span class="bouton">Débloquer</span> en bas → <span class="bouton">OK</span>. Cela évite que Windows bloque ensuite chaque lancement.</li>
+  <li>Clic droit sur le ZIP → <span class="bouton">Extraire tout…</span> et choisissez votre dossier personnel, par exemple <code>C:\Users\votre-nom\</code>. Vous obtenez un dossier <code>biblio-ecole</code>.</li>
+</ol>
+<p class="note">Évitez le Bureau ou un dossier synchronisé par OneDrive : les données des élèves doivent rester sur ce PC.</p>
+<p>Le dossier <code>biblio-ecole</code> contient :</p>
+<ul>
+  <li><code>Demarrer la bibliotheque.bat</code> : ouvre la bibliothèque ;</li>
+  <li><code>Sauvegarder.bat</code> : crée une sauvegarde ;</li>
+  <li><code>Activer le demarrage automatique.bat</code> et <code>Desactiver le demarrage automatique.bat</code> ;</li>
+  <li><code>Creer un compte administrateur.bat</code> : en cas d'oubli du mot de passe ;</li>
+  <li><code>donnees</code> (créé au premier démarrage) : <strong>toute la bibliothèque</strong>, à ne jamais supprimer ;</li>
+  <li><code>app</code> et <code>python</code> : le programme, à ne pas modifier.</li>
+</ul>
+
+<h2 id="premier">2. Premier démarrage</h2>
+<ol>
+  <li>Double-cliquez sur <code>Demarrer la bibliotheque.bat</code>. Une fenêtre noire s'ouvre.</li>
+  <li>Si Windows affiche « Windows a protégé votre ordinateur », cliquez sur <span class="bouton">Informations complémentaires</span> puis <span class="bouton">Exécuter quand même</span>.</li>
+  <li>La fenêtre demande de créer le compte administrateur : tapez un <strong>nom d'utilisateur</strong>, une adresse e-mail (vous pouvez laisser vide en appuyant sur <kbd>Entrée</kbd>), puis deux fois le <strong>mot de passe</strong>. Le mot de passe ne s'affiche pas pendant la frappe : c'est normal. <strong>Notez-les.</strong></li>
+  <li>Le navigateur s'ouvre sur <code>http://localhost:8427/</code>. Cliquez sur <span class="bouton">Connexion du personnel</span> et connectez-vous.</li>
+  <li>Allez dans <span class="bouton">Paramètres de l'école</span> : remplissez <strong>Nom de l'école</strong>, <strong>Nom court</strong> et la <strong>durée de prêt</strong>, puis <span class="bouton">Enregistrer les paramètres</span>.</li>
+</ol>
+<p>Astuce : ajoutez <code>http://localhost:8427/</code> aux favoris du navigateur.</p>
+
+<h2 id="quotidien">3. Démarrer et arrêter</h2>
+<ul>
+  <li><strong>Démarrer</strong> : double-cliquez sur <code>Demarrer la bibliotheque.bat</code>. Le navigateur s'ouvre tout seul.</li>
+  <li><strong>Pendant l'utilisation</strong> : laissez la fenêtre noire ouverte. Vous pouvez la réduire.</li>
+  <li><strong>Arrêter</strong> : fermez la fenêtre noire. Les données sont enregistrées au fur et à mesure : rien ne se perd.</li>
+</ul>
+
+<h2 id="auto">4. Démarrage automatique (facultatif)</h2>
+<p>Double-cliquez sur <code>Activer le demarrage automatique.bat</code>. Ensuite, la bibliothèque se lance (fenêtre réduite) à chaque ouverture de session Windows. Pour revenir en arrière : <code>Desactiver le demarrage automatique.bat</code>.</p>
+<p>Si vous déplacez le dossier <code>biblio-ecole</code>, relancez <code>Activer le demarrage automatique.bat</code>.</p>
+
+<h2 id="pret">5. Régler la durée de prêt</h2>
+<p><span class="bouton">Paramètres de l'école</span> → section <strong>Emprunts</strong> → <strong>Durée de prêt par défaut (jours)</strong> (de 1 à 365 jours, 14 au départ) → <span class="bouton">Enregistrer les paramètres</span>.</p>
+<p>La date de retour est calculée automatiquement à chaque prêt. Les prêts déjà en cours gardent leur date.</p>
+
+<h2 id="eleves">6. Classes et élèves</h2>
+<h3>Créer les classes</h3>
+<p><span class="bouton">Paramètres de l'école</span> → <span class="bouton">Classes</span> → remplir <strong>Ajouter une classe</strong> → <span class="bouton">Enregistrer la classe</span>.</p>
+<h3>Ajouter les élèves d'un coup (fichier CSV)</h3>
+<ol>
+  <li><span class="bouton">Paramètres de l'école</span> → <span class="bouton">Importer des élèves depuis un CSV</span>.</li>
+  <li>Téléchargez le modèle proposé sur la page et ouvrez-le dans Excel ou LibreOffice.</li>
+  <li>Remplissez une ligne par élève. Colonnes obligatoires : <code>First name</code> (prénom) et <code>Last name</code> (nom). Colonne utile : <code>Class</code> (nom exact de la classe, par exemple <code>CE2</code>). Gardez les titres de colonnes en anglais.</li>
+  <li>Enregistrez au format <strong>CSV UTF-8</strong>, puis choisissez le fichier et cliquez sur <span class="bouton">Prévisualiser les emprunteurs</span>. Vérifiez, puis confirmez l'ajout.</li>
+</ol>
+<p>Un élève seul : <span class="bouton">Élèves</span> → <span class="bouton">Ajouter un emprunteur</span>.</p>
+
+<h2 id="livres">7. Livres</h2>
+<p>Dans <span class="bouton">Catalogue</span> :</p>
+<ul>
+  <li><span class="bouton">Ajouter à la main</span> : saisie du titre, de l'auteur… L'ISBN (au dos du livre) peut servir à retrouver les informations en ligne avec <span class="bouton">Rechercher cet ISBN sur le web</span>.</li>
+  <li><span class="bouton">Importer un CSV</span> : une ligne par exemplaire, seule la colonne <code>Title</code> est obligatoire.</li>
+</ul>
+<p>Chaque livre peut avoir plusieurs <strong>exemplaires</strong> : c'est l'exemplaire qui porte l'étiquette et qui est prêté.</p>
+
+<h2 id="etiquettes">8. Imprimer les étiquettes</h2>
+<p>Planches A4 de <strong>3 × 8 étiquettes de 70 × 37 mm</strong> (24 par feuille).</p>
+<h3>Cartes des élèves d'une classe</h3>
+<p><span class="bouton">Paramètres de l'école</span> → <span class="bouton">Classes</span> → icône d'imprimante sur la ligne de la classe (« Planche de QR codes »).</p>
+<h3>Étiquettes des livres</h3>
+<p>Ouvrez la fiche du livre dans le <span class="bouton">Catalogue</span> → <span class="bouton">Étiquettes des exemplaires</span>.</p>
+<h3>Imprimer</h3>
+<ol>
+  <li>Si la planche est déjà entamée, choisissez <strong>Commencer à l'étiquette</strong> : numéro de la première étiquette libre (comptée de gauche à droite, ligne par ligne).</li>
+  <li>Cliquez sur <span class="bouton">Imprimer</span>. Dans la fenêtre d'impression : papier <strong>A4</strong>, échelle <strong>100 %</strong> (ou « Taille réelle »), marges <strong>Par défaut</strong>, sans « Ajuster à la page ».</li>
+</ol>
+<p class="note">La première fois, imprimez sur une feuille blanche et superposez-la à une planche d'étiquettes devant une fenêtre pour vérifier l'alignement.</p>
+
+<h2 id="douchette">9. Prêts et retours à la douchette</h2>
+<p>Cliquez sur <span class="bouton">Prêt / retour</span> (c'est aussi la page d'accueil après connexion). Le curseur est déjà dans la zone de saisie.</p>
+<ul>
+  <li><strong>Prêt</strong> : scannez la carte de l'élève, puis le livre.</li>
+  <li><strong>Retour</strong> : scannez seulement le livre.</li>
+  <li>Sans douchette : tapez un nom d'élève ou un titre puis <kbd>Entrée</kbd>.</li>
+</ul>
+<p>Un même livre scanné deux fois en moins de 30 secondes n'est compté qu'une fois (message « déjà enregistré ») : cela évite un retour par erreur juste après un prêt.</p>
+<p>La douchette doit être réglée en clavier français (AZERTY) et envoyer <kbd>Entrée</kbd> après chaque code (réglage habituel par défaut, sinon voir sa notice).</p>
+
+<h2 id="sauvegarde">10. Sauvegarder</h2>
+<p><strong>Une fois par semaine</strong>, et avant toute mise à jour :</p>
+<ol>
+  <li>Branchez une clé USB réservée à la bibliothèque.</li>
+  <li>Double-cliquez sur <code>Sauvegarder.bat</code>.</li>
+  <li>Tapez la lettre de la clé (visible dans l'Explorateur, par exemple <code>E</code>) puis <kbd>Entrée</kbd>. Sans lettre, la sauvegarde va dans <code>donnees\sauvegardes</code>.</li>
+  <li>Le message « Sauvegarde créée » indique le fichier créé (<code>shelf-school-….tar.gz</code>).</li>
+</ol>
+<p>La sauvegarde fonctionne même si la bibliothèque est ouverte. Elle contient la base et les photos.</p>
+<p class="note">La clé contient les noms des élèves : rangez-la dans un endroit fermé.</p>
+<h3>Restaurer</h3>
+<p>Il n'y a pas encore de bouton pour restaurer une sauvegarde. En cas de besoin, gardez la clé et demandez de l'aide : la restauration se fait avec <code>python\python.exe app\tools\library_backup.py restore &lt;fichier&gt; --destination donnees-restaurees</code>.</p>
+
+<h2 id="maj">11. Mettre à jour</h2>
+<ol>
+  <li>Faites une sauvegarde (voir ci-dessus).</li>
+  <li>Fermez la fenêtre noire.</li>
+  <li>Extrayez le nouveau ZIP ailleurs, puis remplacez les dossiers <code>app</code> et <code>python</code> (et les fichiers <code>.bat</code>) de votre dossier <code>biblio-ecole</code>. <strong>Ne touchez pas à <code>donnees</code>.</strong></li>
+  <li>Relancez <code>Demarrer la bibliotheque.bat</code>. Si la mise à jour modifie la base, une sauvegarde de sécurité est faite automatiquement dans <code>donnees\sauvegardes</code>.</li>
+</ol>
+
+<h2 id="problemes">12. En cas de problème</h2>
+<h3>Le navigateur affiche « Ce site est inaccessible »</h3>
+<p>La fenêtre noire a été fermée. Relancez <code>Demarrer la bibliotheque.bat</code>.</p>
+<h3>La fenêtre noire affiche « Erreur : … » ou « Error: That port is already in use »</h3>
+<p>Un autre programme utilise le port 8427, ou une autre copie de la bibliothèque tourne déjà. Redémarrez le PC puis relancez. Si l'erreur persiste, notez le message exact.</p>
+<h3>Mot de passe oublié</h3>
+<p>Lancez <code>Creer un compte administrateur.bat</code> pour créer un nouveau compte. Un administrateur peut aussi réinitialiser un mot de passe dans <span class="bouton">Paramètres de l'école</span> → <span class="bouton">Gérer les comptes du personnel</span>.</p>
+<h3>Windows refuse d'ouvrir les fichiers .bat</h3>
+<p>Le poste bloque peut-être les programmes lancés depuis le dossier personnel. Il faut alors l'accord du service informatique de l'école ou de la mairie.</p>
+</body>
+</html>

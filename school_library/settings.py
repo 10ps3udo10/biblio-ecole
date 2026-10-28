@@ -4,6 +4,9 @@ from pathlib import Path
 
 
 BASE_DIR = Path(__file__).resolve().parent.parent
+# The Windows package keeps the database and photos outside the code folder,
+# so that an update can replace the code without touching the library data.
+DATA_DIR = Path(os.environ["BIBLIO_DATA_DIR"]) if os.environ.get("BIBLIO_DATA_DIR") else BASE_DIR
 
 SECRET_KEY = os.environ.get("DJANGO_SECRET_KEY", "change-me-before-deploying")
 DEBUG = True
@@ -57,7 +60,7 @@ WSGI_APPLICATION = "school_library.wsgi.application"
 DATABASES = {
     "default": {
         "ENGINE": "django.db.backends.sqlite3",
-        "NAME": BASE_DIR / "db.sqlite3",
+        "NAME": DATA_DIR / "db.sqlite3",
     }
 }
 
@@ -77,7 +80,7 @@ STATIC_URL = "static/"
 STATICFILES_DIRS = [BASE_DIR / "static"]
 
 MEDIA_URL = "media/"
-MEDIA_ROOT = BASE_DIR / "media"
+MEDIA_ROOT = DATA_DIR / "media"
 
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 LOGIN_URL = "/staff/login/"
