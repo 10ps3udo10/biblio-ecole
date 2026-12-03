@@ -28,13 +28,13 @@
 <h1>Bibliothèque de l'école</h1>
 <p class="sous-titre">Guide d'installation et d'utilisation sur le PC de l'école (Windows)</p>
 
-<p>L'application fonctionne entièrement sur ce PC : rien n'est envoyé sur Internet et aucune installation n'est nécessaire. Elle s'utilise dans le navigateur (Edge, Chrome ou Firefox).</p>
+<p>L'application fonctionne entièrement sur ce PC : rien n'est envoyé sur Internet. Elle s'utilise dans le navigateur (Edge, Chrome ou Firefox).</p>
 
 <nav>
 <ol>
   <li><a href="#installer">Installer</a></li>
   <li><a href="#premier">Premier démarrage</a></li>
-  <li><a href="#quotidien">Démarrer et arrêter</a></li>
+  <li><a href="#quotidien">Ouvrir et arrêter</a></li>
   <li><a href="#auto">Démarrage automatique</a></li>
   <li><a href="#pret">Durée de prêt</a></li>
   <li><a href="#eleves">Classes et élèves</a></li>
@@ -49,41 +49,32 @@
 
 <h2 id="installer">1. Installer</h2>
 <ol>
-  <li>Copiez le fichier <code>biblio-ecole-windows-….zip</code> sur le PC (clé USB ou téléchargement).</li>
-  <li>S'il vient d'Internet : clic droit sur le fichier ZIP → <span class="bouton">Propriétés</span> → cochez <span class="bouton">Débloquer</span> en bas → <span class="bouton">OK</span>. Cela évite que Windows bloque ensuite chaque lancement.</li>
-  <li>Clic droit sur le ZIP → <span class="bouton">Extraire tout…</span> et choisissez votre dossier personnel, par exemple <code>C:\Users\votre-nom\</code>. Vous obtenez un dossier <code>biblio-ecole</code>.</li>
+  <li>Téléchargez <code>Installer-Bibliotheque-….exe</code> depuis la page des versions du projet, ou copiez-le depuis une clé USB.</li>
+  <li>Double-cliquez dessus.</li>
+  <li>Windows peut afficher « Windows a protégé votre ordinateur ». Cliquez sur <span class="bouton">Informations complémentaires</span>, puis sur <span class="bouton">Exécuter quand même</span>. Ce message vient du fait que l'installateur n'a pas de signature payante. Il n'apparaît qu'à l'installation.</li>
+  <li>Cliquez sur <span class="bouton">Suivant</span>, puis <span class="bouton">Installer</span>, puis <span class="bouton">Terminer</span>.</li>
 </ol>
-<p class="note">Évitez le Bureau ou un dossier synchronisé par OneDrive : les données des élèves doivent rester sur ce PC.</p>
-<p>Le dossier <code>biblio-ecole</code> contient :</p>
-<ul>
-  <li><code>Demarrer la bibliotheque.bat</code> : ouvre la bibliothèque ;</li>
-  <li><code>Sauvegarder.bat</code> : crée une sauvegarde ;</li>
-  <li><code>Activer le demarrage automatique.bat</code> et <code>Desactiver le demarrage automatique.bat</code> ;</li>
-  <li><code>Creer un compte administrateur.bat</code> : en cas d'oubli du mot de passe ;</li>
-  <li><code>donnees</code> (créé au premier démarrage) : <strong>toute la bibliothèque</strong>, à ne jamais supprimer ;</li>
-  <li><code>app</code> et <code>python</code> : le programme, à ne pas modifier.</li>
-</ul>
+<p>L'installation ne demande pas de mot de passe administrateur Windows. Elle crée une icône <strong>Bibliothèque de l'école</strong> sur le Bureau et dans le menu Démarrer.</p>
 
 <h2 id="premier">2. Premier démarrage</h2>
 <ol>
-  <li>Double-cliquez sur <code>Demarrer la bibliotheque.bat</code>. Une fenêtre noire s'ouvre.</li>
-  <li>Si Windows affiche « Windows a protégé votre ordinateur », cliquez sur <span class="bouton">Informations complémentaires</span> puis <span class="bouton">Exécuter quand même</span>.</li>
-  <li>La fenêtre demande de créer le compte administrateur : tapez un <strong>nom d'utilisateur</strong>, une adresse e-mail (vous pouvez laisser vide en appuyant sur <kbd>Entrée</kbd>), puis deux fois le <strong>mot de passe</strong>. Le mot de passe ne s'affiche pas pendant la frappe : c'est normal. <strong>Notez-les.</strong></li>
-  <li>Le navigateur s'ouvre sur <code>http://localhost:8427/</code>. Cliquez sur <span class="bouton">Connexion du personnel</span> et connectez-vous.</li>
-  <li>Allez dans <span class="bouton">Paramètres de l'école</span> : remplissez <strong>Nom de l'école</strong>, <strong>Nom court</strong> et la <strong>durée de prêt</strong>, puis <span class="bouton">Enregistrer les paramètres</span>.</li>
+  <li>À la fin de l'installation, le navigateur s'ouvre sur la page <strong>Premier démarrage</strong>.</li>
+  <li>Choisissez un <strong>identifiant</strong> et un <strong>mot de passe</strong> pour le compte administrateur, puis cliquez sur <span class="bouton">Créer le compte</span>. <strong>Notez-les</strong> dans un endroit sûr.</li>
+  <li>Allez dans <span class="bouton">Paramètres de l'école</span>. Remplissez <strong>Nom de l'école</strong>, <strong>Nom court</strong> et la <strong>durée de prêt</strong>, puis cliquez sur <span class="bouton">Enregistrer les paramètres</span>.</li>
+  <li>Conseil : créez tout de suite un second compte administrateur pour une autre personne de l'école (<span class="bouton">Paramètres de l'école</span> → <span class="bouton">Gérer les comptes du personnel</span>). Si l'une oublie son mot de passe, l'autre pourra le changer.</li>
 </ol>
-<p>Astuce : ajoutez <code>http://localhost:8427/</code> aux favoris du navigateur.</p>
 
-<h2 id="quotidien">3. Démarrer et arrêter</h2>
+<h2 id="quotidien">3. Ouvrir et arrêter</h2>
 <ul>
-  <li><strong>Démarrer</strong> : double-cliquez sur <code>Demarrer la bibliotheque.bat</code>. Le navigateur s'ouvre tout seul.</li>
-  <li><strong>Pendant l'utilisation</strong> : laissez la fenêtre noire ouverte. Vous pouvez la réduire.</li>
-  <li><strong>Arrêter</strong> : fermez la fenêtre noire. Les données sont enregistrées au fur et à mesure : rien ne se perd.</li>
+  <li><strong>Ouvrir</strong> : double-cliquez sur l'icône <strong>Bibliothèque de l'école</strong> du Bureau. Le navigateur s'ouvre sur la bibliothèque.</li>
+  <li><strong>Pendant l'utilisation</strong> : la bibliothèque fonctionne en arrière-plan. Son icône (un livre ouvert blanc sur fond bleu) est en bas à droite, près de l'horloge. Si vous ne la voyez pas, cliquez sur la petite flèche <kbd>^</kbd> à côté de l'horloge.</li>
+  <li><strong>Fermer le navigateur</strong> n'arrête pas la bibliothèque. Pour y revenir, double-cliquez à nouveau sur l'icône du Bureau.</li>
+  <li><strong>Arrêter</strong> : clic droit sur l'icône près de l'horloge → <span class="bouton">Arrêter la bibliothèque</span>. Ce n'est pas obligatoire : éteindre le PC l'arrête aussi. Les données sont enregistrées au fur et à mesure.</li>
 </ul>
 
 <h2 id="auto">4. Démarrage automatique (facultatif)</h2>
-<p>Double-cliquez sur <code>Activer le demarrage automatique.bat</code>. Ensuite, la bibliothèque se lance (fenêtre réduite) à chaque ouverture de session Windows. Pour revenir en arrière : <code>Desactiver le demarrage automatique.bat</code>.</p>
-<p>Si vous déplacez le dossier <code>biblio-ecole</code>, relancez <code>Activer le demarrage automatique.bat</code>.</p>
+<p>Pendant l'installation, cochez <strong>Ouvrir la bibliothèque automatiquement quand on allume l'ordinateur</strong>. La bibliothèque démarre alors en arrière-plan à chaque ouverture de session Windows.</p>
+<p>Pour changer ce choix, relancez l'installateur et cochez ou décochez la case.</p>
 
 <h2 id="pret">5. Régler la durée de prêt</h2>
 <p><span class="bouton">Paramètres de l'école</span> → section <strong>Emprunts</strong> → <strong>Durée de prêt par défaut (jours)</strong> (de 1 à 365 jours, 14 au départ) → <span class="bouton">Enregistrer les paramètres</span>.</p>
@@ -114,7 +105,8 @@
 <h3>Cartes des élèves d'une classe</h3>
 <p><span class="bouton">Paramètres de l'école</span> → <span class="bouton">Classes</span> → icône d'imprimante sur la ligne de la classe (« Planche de QR codes »).</p>
 <h3>Étiquettes des livres</h3>
-<p>Ouvrez la fiche du livre dans le <span class="bouton">Catalogue</span> → <span class="bouton">Étiquettes des exemplaires</span>.</p>
+<p>Pour plusieurs livres : dans <span class="bouton">Livres</span>, cochez les livres voulus, puis cliquez sur <span class="bouton">Imprimer les étiquettes</span>. La planche contient tous leurs exemplaires.</p>
+<p>Pour un seul livre : ouvrez sa fiche → <span class="bouton">Étiquettes des exemplaires</span>.</p>
 <h3>Imprimer</h3>
 <ol>
   <li>Si la planche est déjà entamée, choisissez <strong>Commencer à l'étiquette</strong> : numéro de la première étiquette libre (comptée de gauche à droite, ligne par ligne).</li>
@@ -133,34 +125,35 @@
 <p>La douchette doit être réglée en clavier français (AZERTY) et envoyer <kbd>Entrée</kbd> après chaque code (réglage habituel par défaut, sinon voir sa notice).</p>
 
 <h2 id="sauvegarde">10. Sauvegarder</h2>
-<p><strong>Une fois par semaine</strong>, et avant toute mise à jour :</p>
+<p><strong>Une fois par semaine</strong> :</p>
 <ol>
-  <li>Branchez une clé USB réservée à la bibliothèque.</li>
-  <li>Double-cliquez sur <code>Sauvegarder.bat</code>.</li>
-  <li>Tapez la lettre de la clé (visible dans l'Explorateur, par exemple <code>E</code>) puis <kbd>Entrée</kbd>. Sans lettre, la sauvegarde va dans <code>donnees\sauvegardes</code>.</li>
-  <li>Le message « Sauvegarde créée » indique le fichier créé (<code>shelf-school-….tar.gz</code>).</li>
+  <li>Branchez la clé USB réservée à la bibliothèque. Débranchez les autres clés.</li>
+  <li>Clic droit sur l'icône de la bibliothèque près de l'horloge → <span class="bouton">Sauvegarder sur la clé USB</span>.</li>
+  <li>Un message indique « Sauvegarde créée sur la clé… ». Vous pouvez alors retirer la clé.</li>
 </ol>
-<p>La sauvegarde fonctionne même si la bibliothèque est ouverte. Elle contient la base et les photos.</p>
+<p>La sauvegarde fonctionne pendant l'utilisation. Elle contient la base et les photos.</p>
 <p class="note">La clé contient les noms des élèves : rangez-la dans un endroit fermé.</p>
+<p>La bibliothèque fait aussi une sauvegarde de sécurité sur le PC avant chaque mise à jour qui modifie la base. Pour les voir : clic droit sur l'icône → <span class="bouton">Ouvrir le dossier des sauvegardes</span>.</p>
 <h3>Restaurer</h3>
-<p>Il n'y a pas encore de bouton pour restaurer une sauvegarde. En cas de besoin, gardez la clé et demandez de l'aide : la restauration se fait avec <code>python\python.exe app\tools\library_backup.py restore &lt;fichier&gt; --destination donnees-restaurees</code>.</p>
+<p>Il n'y a pas encore de bouton pour restaurer une sauvegarde. En cas de besoin, gardez la clé et demandez de l'aide. La restauration se fait dans le dossier d'installation (<code>%LOCALAPPDATA%\Programs\Biblio-ecole</code>) avec <code>python\python.exe app\tools\library_backup.py restore &lt;fichier&gt; --destination donnees-restaurees</code>.</p>
 
 <h2 id="maj">11. Mettre à jour</h2>
 <ol>
-  <li>Faites une sauvegarde (voir ci-dessus).</li>
-  <li>Fermez la fenêtre noire.</li>
-  <li>Extrayez le nouveau ZIP ailleurs, puis remplacez les dossiers <code>app</code> et <code>python</code> (et les fichiers <code>.bat</code>) de votre dossier <code>biblio-ecole</code>. <strong>Ne touchez pas à <code>donnees</code>.</strong></li>
-  <li>Relancez <code>Demarrer la bibliotheque.bat</code>. Si la mise à jour modifie la base, une sauvegarde de sécurité est faite automatiquement dans <code>donnees\sauvegardes</code>.</li>
+  <li>Téléchargez le nouvel <code>Installer-Bibliotheque-….exe</code>.</li>
+  <li>Double-cliquez dessus et suivez les étapes, comme pour la première installation.</li>
 </ol>
+<p>L'installateur arrête la bibliothèque, remplace le programme et la relance. <strong>Il ne touche jamais aux livres, aux élèves ni aux prêts.</strong> Si la mise à jour modifie la base, une sauvegarde de sécurité est faite automatiquement avant.</p>
 
 <h2 id="problemes">12. En cas de problème</h2>
 <h3>Le navigateur affiche « Ce site est inaccessible »</h3>
-<p>La fenêtre noire a été fermée. Relancez <code>Demarrer la bibliotheque.bat</code>.</p>
-<h3>La fenêtre noire affiche « Erreur : … » ou « Error: That port is already in use »</h3>
-<p>Un autre programme utilise le port 8427, ou une autre copie de la bibliothèque tourne déjà. Redémarrez le PC puis relancez. Si l'erreur persiste, notez le message exact.</p>
+<p>La bibliothèque est arrêtée. Double-cliquez sur l'icône <strong>Bibliothèque de l'école</strong> du Bureau.</p>
+<h3>Un message « La bibliothèque n'a pas pu démarrer » s'affiche</h3>
+<p>Redémarrez le PC, puis rouvrez la bibliothèque. Si le message revient, notez-le exactement. Les détails sont dans le fichier <code>journal.txt</code> du dossier <code>%LOCALAPPDATA%\Programs\Biblio-ecole\donnees</code>. Ce fichier ne contient pas de noms d'élèves.</p>
 <h3>Mot de passe oublié</h3>
-<p>Lancez <code>Creer un compte administrateur.bat</code> pour créer un nouveau compte. Un administrateur peut aussi réinitialiser un mot de passe dans <span class="bouton">Paramètres de l'école</span> → <span class="bouton">Gérer les comptes du personnel</span>.</p>
-<h3>Windows refuse d'ouvrir les fichiers .bat</h3>
-<p>Le poste bloque peut-être les programmes lancés depuis le dossier personnel. Il faut alors l'accord du service informatique de l'école ou de la mairie.</p>
+<p>Un autre administrateur peut le changer : <span class="bouton">Paramètres de l'école</span> → <span class="bouton">Gérer les comptes du personnel</span>. Si plus personne ne peut se connecter, demandez de l'aide. Dans le dossier d'installation, la commande <code>python\python.exe app\tools\windows_launcher.py admin</code> crée un nouveau compte administrateur.</p>
+<h3>Où sont les données ?</h3>
+<p>Dans <code>%LOCALAPPDATA%\Programs\Biblio-ecole\donnees</code> (tapez ce chemin dans la barre d'adresse de l'Explorateur). <strong>Ne supprimez jamais ce dossier.</strong> Désinstaller la bibliothèque le laisse en place.</p>
+<h3>Windows refuse de lancer l'installateur</h3>
+<p>Le poste bloque peut-être les programmes téléchargés. Il faut alors l'accord du service informatique de l'école ou de la mairie.</p>
 </body>
 </html>

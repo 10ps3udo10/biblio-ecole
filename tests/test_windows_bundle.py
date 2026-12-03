@@ -4,6 +4,7 @@ from pathlib import Path
 import socket
 import subprocess
 import sys
+import threading
 
 import pytest
 
@@ -65,31 +66,6 @@ def test_server_running_detects_a_listening_port():
     assert not launcher.server_running(port)
 
 
-def test_autostart_writes_and_removes_startup_launcher(tmp_path):
-    package = tmp_path / "biblio-ecole"
-    folder = tmp_path / "Startup"
-    target = launcher.autostart(True, package=package, folder=folder)
-    assert target == folder / launcher.STARTUP_FILE
-    content = target.read_bytes().decode()
-    assert content == f'@echo off\r\nstart "Bibliotheque" /min "{package / launcher.START_SCRIPT}"\r\n'
-    launcher.autostart(False, package=package, folder=folder)
-    assert not target.exists()
-    launcher.autostart(False, package=package, folder=folder)
-
-
-@pytest.mark.parametrize("answer, expected", [("", None), ("e", Path("E:\\")), (" F: ", Path("F:\\")), ("G:\\", Path("G:\\"))])
-def test_backup_destination_accepts_a_drive_letter(monkeypatch, tmp_path, answer, expected):
-    monkeypatch.setattr("builtins.input", lambda prompt: answer)
-    assert launcher.ask_backup_destination(tmp_path) == expected
-
-
-@pytest.mark.parametrize("answer", ["EF", "1", "clé"])
-def test_backup_destination_rejects_anything_else(monkeypatch, tmp_path, answer):
-    monkeypatch.setattr("builtins.input", lambda prompt: answer)
-    with pytest.raises(ValueError):
-        launcher.ask_backup_destination(tmp_path)
-
-
 def test_backup_goes_to_the_data_folder_by_default(tmp_path):
     import sqlite3
     data = tmp_path / "donnees"
@@ -105,6 +81,7 @@ def test_runtime_requirements_exclude_test_tools_and_add_windows_needs():
     assert not [line for line in requirements if line.startswith("pytest")]
     assert any(line.startswith("Django") for line in requirements)
     assert "tzdata" in requirements
+    assert "pystray==0.19.5" in bundle.TRAY_REQUIREMENTS
 
 
 def test_bundle_ships_application_but_no_tests_or_data():
@@ -115,23 +92,109 @@ def test_bundle_ships_application_but_no_tests_or_data():
     assert not [name for name in files if name.endswith(".sqlite3") or name.startswith("media/")]
 
 
-def test_launchers_are_ascii_batch_files_calling_the_embedded_python():
-    for name, command in bundle.LAUNCHERS.items():
-        name.encode("ascii")
-        script = bundle.launcher_script(command)
-        script.encode("ascii")
-        assert script.startswith("@echo off\r\n")
-        assert f'"%~dp0python\\python.exe" "%~dp0app\\tools\\windows_launcher.py" {command}\r\n' in script
-    assert launcher.START_SCRIPT in bundle.LAUNCHERS
-
-
 def test_embedded_python_path_includes_application_folder():
     lines = bundle.path_file().split("\r\n")
     assert lines[:4] == [f"python{bundle.PYTHON_TAG}.zip", ".", "Lib\\site-packages", "..\\app"]
 
 
-def test_french_guide_is_shipped():
+def test_french_guide_explains_the_installer():
     guide = (PROJECT / "docs" / "LISEZ-MOI.html").read_text(encoding="utf-8")
     assert '<html lang="fr">' in guide
-    for script in bundle.LAUNCHERS:
-        assert script in guide
+    assert "Installer-Bibliotheque-" in guide
+    assert ".bat" not in guide
+
+
+def test_usb_backup_needs_exactly_one_key(tmp_path):
+    data = tmp_path / "donnees"
+    (data / "media").mkdir(parents=True)
+    import sqlite3
+    sqlite3.connect(data / "db.sqlite3").close()
+    assert "Aucune clé USB" in launcher.usb_backup(data, drives=[])
+    assert "Plusieurs clés USB" in launcher.usb_backup(data, drives=[tmp_path / "E", tmp_path / "F"])
+    key = tmp_path / "cle"
+    key.mkdir()
+    message = launcher.usb_backup(data, drives=[key])
+    assert message.startswith("Sauvegarde créée sur la clé")
+    assert len(list(key.glob("*.tar.gz"))) == 1
+
+
+def test_stop_request_when_nothing_runs_returns_at_once(tmp_path, monkeypatch):
+    monkeypatch.setattr(launcher, "launcher_running", lambda: False)
+    assert launcher.request_stop(tmp_path, timeout=0)
+    assert not (tmp_path / launcher.STOP_FILE).exists()
+
+
+class FakeServer:
+    def __init__(self):
+        self.calls = []
+
+    def shutdown(self):
+        self.calls.append("shutdown")
+
+    def server_close(self):
+        self.calls.append("close")
+
+
+def test_stop_file_from_the_installer_stops_the_library(tmp_path):
+    server = FakeServer()
+
+    def no_tray(data, stop):
+        raise RuntimeError("no desktop session")
+
+    (tmp_path / launcher.STOP_FILE).write_text("")
+    launcher.run_until_stopped(tmp_path, server, tray_factory=no_tray)
+    assert server.calls == ["shutdown", "close"]
+    assert not (tmp_path / launcher.STOP_FILE).exists()
+
+
+def test_tray_menu_stop_stops_the_library(tmp_path):
+    server = FakeServer()
+
+    class Tray:
+        def __init__(self, stop):
+            self.stop_library = stop
+            self.visible = False
+
+        def run(self, setup):
+            setup(self)
+            self.stop_library()
+
+        def notify_started(self):
+            pass
+
+        def stop(self):
+            pass
+
+    launcher.run_until_stopped(tmp_path, server, tray_factory=lambda data, stop: Tray(stop))
+    assert server.calls == ["shutdown", "close"]
+
+
+def test_server_serves_pages_and_static_files():
+    import urllib.request
+    server = launcher.make_server(port=0)
+    port = server.server_address[1]
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    try:
+        with urllib.request.urlopen(f"http://127.0.0.1:{port}/static/css/library.css") as response:
+            assert response.status == 200
+    finally:
+        server.shutdown()
+        server.server_close()
+
+
+def test_icon_file_has_every_windows_size(tmp_path):
+    from PIL import Image
+    sys.path.insert(0, str(PROJECT / "tools"))
+    from app_icon import ICO_SIZES, save_ico
+    with Image.open(save_ico(tmp_path / "biblio.ico")) as icon:
+        assert sorted(size for size, _ in icon.info["sizes"]) == ICO_SIZES
+
+
+def test_installer_never_touches_the_data_folder():
+    script = (PROJECT / "tools" / "installateur.iss").read_bytes()
+    assert script.startswith(b"\xef\xbb\xbf"), "Inno Setup needs UTF-8 with BOM for French text"
+    text = script.decode("utf-8-sig")
+    assert "PrivilegesRequired=lowest" in text
+    assert "AppId={{6F1E3C2A-8B4D-4E7F-9A15-B1B110E7EC01}" in text
+    assert "donnees" not in "\n".join(line for line in text.splitlines() if line.startswith("Type:"))
+    assert "pythonw.exe" in text and "python.exe\"" not in text

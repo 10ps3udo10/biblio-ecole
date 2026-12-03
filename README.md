@@ -12,24 +12,31 @@ voir [NOTICE.md](NOTICE.md).
 
 ## Installer sur le PC de l'école (Windows, sans droits d'administrateur)
 
-1. Récupérer le paquet `biblio-ecole-windows-<version>.zip` : soit en lançant
-   le workflow GitHub **Paquet Windows** (onglet *Actions*, artefact
-   `biblio-ecole-windows`), soit en le construisant (voir plus bas).
-2. Suivre le guide [docs/LISEZ-MOI.html](docs/LISEZ-MOI.html), aussi présent
-   dans le paquet. Il couvre l'installation, le démarrage, la durée de prêt,
-   l'impression des planches, la douchette et la sauvegarde.
+1. Télécharger `Installer-Bibliotheque-<version>.exe` depuis la page
+   [Releases](../../releases) du projet.
+2. Double-cliquer dessus et suivre les étapes. Au premier lancement, le
+   navigateur ouvre la page « Premier démarrage » pour créer le compte
+   administrateur.
+3. Le guide [docs/LISEZ-MOI.html](docs/LISEZ-MOI.html) (aussi dans le menu
+   Démarrer) couvre l'utilisation quotidienne, la douchette, les étiquettes
+   et la sauvegarde.
 
-Le paquet contient un Python 3.12 « embarqué » officiel et toutes les
-dépendances : il suffit de dézipper puis de double-cliquer sur
-`Demarrer la bibliotheque.bat`. Les données vont dans le dossier `donnees`
-à côté du programme ; une mise à jour remplace seulement `app` et `python`.
+Pas de fenêtre de console : la bibliothèque tourne en arrière-plan, avec une
+icône près de l'horloge (Ouvrir, Sauvegarder sur la clé USB, Arrêter). Pour
+mettre à jour, il suffit de lancer le nouvel installateur : il arrête la
+bibliothèque, remplace `app` et `python`, et ne touche jamais à `donnees`.
 
-### Construire le paquet
+### Construire l'installateur
 
-Depuis n'importe quel système, avec accès à Internet :
+Le workflow GitHub **Installateur Windows** le construit et l'essaie sur
+Windows (installation, mise à jour, désinstallation). Il se lance tout seul
+quand on pousse un tag `v*` et ajoute l'installateur à la release du même nom.
+
+À la main, sur Windows avec [Inno Setup 6](https://jrsoftware.org/isinfo.php) :
 
 ```bash
-python tools/build_windows_bundle.py      # crée dist/biblio-ecole-windows-<version>.zip
+python tools/build_windows_bundle.py      # prépare dist/windows/biblio-ecole/
+ISCC /DAppVersion=<version> tools/installateur.iss   # crée dist/Installer-Bibliotheque-<version>.exe
 ```
 
 Le script télécharge le Python embarqué depuis python.org (empreinte SHA-256

@@ -1,13 +1,13 @@
-"""Build the ready-to-unzip Windows package (no installation, no admin rights).
+"""Prepare the files of the Windows installer.
 
-Runs on any OS with network access:
+Runs on any OS with network access (Pillow needed for the icon):
 
     python tools/build_windows_bundle.py
 
-Result: dist/biblio-ecole-windows-<VERSION>.zip, containing a top folder
-biblio-ecole/ with the embeddable CPython for Windows, the dependencies'
-Windows wheels, the tracked application files, the .bat launchers and the
-French guide.
+Result: dist/windows/biblio-ecole/ with the embeddable CPython for Windows,
+the dependencies' Windows wheels, the tracked application files, the icon and
+the French guide. tools/installateur.iss turns that folder into
+Installer-Bibliotheque-<VERSION>.exe (Inno Setup, on Windows).
 """
 import argparse
 import hashlib
@@ -15,7 +15,6 @@ from pathlib import Path
 import shutil
 import subprocess
 import sys
-import tempfile
 import urllib.request
 import zipfile
 
@@ -30,27 +29,16 @@ EMBED_SHA256 = "4acbed6dd1c744b0376e3b1cf57ce906f9dc9e95e68824584c8099a63025a3c3
 APP_PATHS = [
     "manage.py", "VERSION", "LICENSE", "NOTICE.md",
     "library", "school_library", "templates", "static",
-    "tools/library_backup.py", "tools/local_install.py", "tools/windows_launcher.py",
+    "tools/app_icon.py", "tools/library_backup.py", "tools/local_install.py", "tools/windows_launcher.py",
 ]
 # pip evaluates environment markers against the build machine, not Windows,
 # so Windows-only dependencies are listed explicitly (tzdata: no system
 # zoneinfo database on Windows).
 WINDOWS_EXTRA_REQUIREMENTS = ["tzdata", "colorama"]
-
-LAUNCHERS = {
-    "Demarrer la bibliotheque.bat": "start",
-    "Sauvegarder.bat": "backup",
-    "Creer un compte administrateur.bat": "admin",
-    "Activer le demarrage automatique.bat": "autostart on",
-    "Desactiver le demarrage automatique.bat": "autostart off",
-}
-LAUNCHER_TITLES = {
-    "start": "Bibliotheque de l'ecole - laissez cette fenetre ouverte",
-    "backup": "Sauvegarde de la bibliotheque",
-    "admin": "Compte administrateur de la bibliotheque",
-    "autostart on": "Demarrage automatique",
-    "autostart off": "Demarrage automatique",
-}
+# Icon near the clock. Installed without dependencies: its macOS/Linux-only
+# dependencies would otherwise be requested when building from those systems.
+# It needs Pillow (already there through qrcode[pil]) and six.
+TRAY_REQUIREMENTS = ["pystray==0.19.5", "six"]
 
 
 def runtime_requirements(project=PROJECT):
@@ -65,18 +53,6 @@ def tracked_app_files(project=PROJECT):
         cwd=project, check=True, capture_output=True,
     ).stdout.decode()
     return [name for name in output.split("\0") if name]
-
-
-def launcher_script(command):
-    # ASCII only: cmd.exe reads .bat files in the OEM code page.
-    title = LAUNCHER_TITLES[command]
-    pause = "if errorlevel 1 pause" if command == "start" else "pause"
-    return (
-        "@echo off\r\n"
-        f"title {title}\r\n"
-        f'"%~dp0python\\python.exe" "%~dp0app\\tools\\windows_launcher.py" {command}\r\n'
-        f"{pause}\r\n"
-    )
 
 
 def path_file():
@@ -98,41 +74,39 @@ def fetch_embed(cache):
     return archive
 
 
-def install_wheels(target, requirements):
+def install_wheels(target, requirements, *options):
     subprocess.run([
         sys.executable, "-m", "pip", "install", "--quiet", "--no-compile",
         "--target", str(target),
         "--platform", "win_amd64", "--implementation", "cp",
         "--python-version", PYTHON_VERSION.rsplit(".", 1)[0], "--abi", f"cp{PYTHON_TAG}",
-        "--only-binary=:all:", *requirements,
+        "--only-binary=:all:", *options, *requirements,
     ], check=True)
 
 
 def build(project=PROJECT, output_dir=None):
     output_dir = output_dir or project / "dist"
-    version = (project / "VERSION").read_text().strip()
-    with tempfile.TemporaryDirectory() as temporary:
-        root = Path(temporary) / "biblio-ecole"
-        python_dir = root / "python"
-        with zipfile.ZipFile(fetch_embed(output_dir / "cache")) as embed:
-            embed.extractall(python_dir)
-        (python_dir / f"python{PYTHON_TAG}._pth").write_text(path_file(), newline="")
-        install_wheels(python_dir / "Lib" / "site-packages", runtime_requirements(project))
-        for name in tracked_app_files(project):
-            destination = root / "app" / name
-            destination.parent.mkdir(parents=True, exist_ok=True)
-            shutil.copy2(project / name, destination)
-        for name, command in LAUNCHERS.items():
-            (root / name).write_text(launcher_script(command), encoding="ascii", newline="")
-        shutil.copy2(project / "docs" / "LISEZ-MOI.html", root / "LISEZ-MOI.html")
-        output_dir.mkdir(exist_ok=True)
-        bundle = output_dir / f"biblio-ecole-windows-{version}.zip"
-        with zipfile.ZipFile(bundle, "w", zipfile.ZIP_DEFLATED) as archive:
-            for path in sorted(root.rglob("*")):
-                if path.is_file() and "__pycache__" not in path.parts:
-                    archive.write(path, path.relative_to(root.parent).as_posix())
-    print(bundle)
-    return bundle
+    root = output_dir / "windows" / "biblio-ecole"
+    shutil.rmtree(root, ignore_errors=True)
+    python_dir = root / "python"
+    with zipfile.ZipFile(fetch_embed(output_dir / "cache")) as embed:
+        embed.extractall(python_dir)
+    (python_dir / f"python{PYTHON_TAG}._pth").write_text(path_file(), newline="")
+    site_packages = python_dir / "Lib" / "site-packages"
+    install_wheels(site_packages, runtime_requirements(project))
+    install_wheels(site_packages, TRAY_REQUIREMENTS, "--no-deps")
+    for name in tracked_app_files(project):
+        destination = root / "app" / name
+        destination.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copy2(project / name, destination)
+    shutil.copy2(project / "docs" / "LISEZ-MOI.html", root / "LISEZ-MOI.html")
+    sys.path.insert(0, str(project / "tools"))
+    from app_icon import save_ico
+    save_ico(root / "biblio.ico")
+    for cache in root.rglob("__pycache__"):
+        shutil.rmtree(cache)
+    print(root)
+    return root
 
 
 def main():
