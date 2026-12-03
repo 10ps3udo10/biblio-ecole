@@ -142,7 +142,7 @@ th { background: var(--surface-muted); font-size: .9rem; color: var(--text-secon
 .sort-link:hover { text-decoration: none; }
 .select-cell { width: 48px; padding-right: 8px; text-align: center; }
 .table-select { width: 18px; min-height: 18px; margin: 0; padding: 0; vertical-align: middle; accent-color: var(--accent); }
-.bulk-cover-action { display: inline-flex; align-items: center; gap: 8px; }
+.bulk-cover-action { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 8px; max-width: 100%; }
 .bulk-cover-action small { min-width: 64px; color: var(--text-muted); font-size: .78rem; }
 .cover-status { display: inline-flex; align-items: center; gap: 6px; color: var(--text-muted); white-space: nowrap; }
 .cover-status.available { color: var(--success-text); }
