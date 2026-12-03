@@ -29,7 +29,7 @@ EMBED_SHA256 = "4acbed6dd1c744b0376e3b1cf57ce906f9dc9e95e68824584c8099a63025a3c3
 APP_PATHS = [
     "manage.py", "VERSION", "LICENSE", "NOTICE.md",
     "library", "school_library", "templates", "static",
-    "tools/app_icon.py", "tools/library_backup.py", "tools/local_install.py", "tools/windows_launcher.py",
+    "tools/app_icon.py", "tools/library_backup.py", "tools/local_install.py", "tools/reprise.py", "tools/windows_launcher.py",
 ]
 # pip evaluates environment markers against the build machine, not Windows,
 # so Windows-only dependencies are listed explicitly (tzdata: no system

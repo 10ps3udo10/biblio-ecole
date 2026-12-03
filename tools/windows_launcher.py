@@ -12,6 +12,8 @@ Commandes :
     stop                        arrête la copie en cours (utilisé par l'installateur)
     backup                      sauvegarde dans donnees\\sauvegardes
     admin                       crée un compte administrateur de secours (avec python.exe, dans une console)
+    import-old [dossier] [--auto] [--silent]
+                                reprend les données d'une version 0.1 (utilisé par l'installateur)
 """
 import argparse
 import ctypes
@@ -34,6 +36,17 @@ TITLE = "Bibliothèque de l'école"
 STOP_FILE = "arret.demande"
 LOG_FILE = "journal.txt"
 MUTEX_NAME = "BiblioEcole-Bibliotheque"
+MB_OK = 0x0
+MB_OKCANCEL = 0x1
+MB_YESNO = 0x4
+MB_ICONERROR = 0x10
+MB_ICONQUESTION = 0x20
+MB_ICONWARNING = 0x30
+MB_ICONINFORMATION = 0x40
+MB_SETFOREGROUND = 0x10000
+MB_TOPMOST = 0x40000
+IDOK = 1
+IDYES = 6
 DRIVE_REMOVABLE = 2
 ERROR_ALREADY_EXISTS = 183
 SYNCHRONIZE = 0x00100000
@@ -43,6 +56,7 @@ sys.path.insert(0, str(APP))
 
 import library_backup  # noqa: E402
 import local_install  # noqa: E402
+import reprise  # noqa: E402
 
 log = logging.getLogger("biblio.lanceur")
 
@@ -117,11 +131,16 @@ def removable_drives():
     return drives
 
 
-def show_error(message):
+def message_box(message, flags=MB_OK | MB_ICONINFORMATION):
+    """Windows dialog shown above the installer. Elsewhere: printed, answer OK."""
     if os.name == "nt":
-        ctypes.windll.user32.MessageBoxW(None, message, TITLE, 0x10)
-    else:
-        print(message, file=sys.stderr)
+        return ctypes.windll.user32.MessageBoxW(None, message, TITLE, flags | MB_SETFOREGROUND | MB_TOPMOST)
+    print(message, file=sys.stderr or sys.__stderr__)
+    return IDOK
+
+
+def show_error(message):
+    message_box(message, MB_OK | MB_ICONERROR)
 
 
 def open_folder(folder):
@@ -180,6 +199,59 @@ def request_stop(data, timeout=30):
             return True
         time.sleep(0.5)
     return False
+
+
+def old_version_running():
+    """Port taken but no new launcher: the 0.1 black window is still open."""
+    return server_running() and not launcher_running()
+
+
+def import_old_command(data, folder=None, silent=False, home=None, startup=None):
+    """Take over a 0.1 library. Returns a reprise.* code for the installer."""
+    def ask(message):
+        return silent or message_box(message, MB_YESNO | MB_ICONQUESTION) == IDYES
+
+    def tell(message, flags=MB_OK | MB_ICONINFORMATION):
+        log.info(message.replace("\n", " "))
+        if not silent:
+            message_box(message, flags)
+
+    if folder is None:
+        if reprise.has_content(data):
+            return reprise.ALREADY_DATA  # normal update: nothing to take over, ask nothing
+        folder = reprise.find_old_package(home=home, startup=startup, exclude=PACKAGE)
+        if folder is None:
+            return reprise.NOT_FOUND
+        if not ask(
+            f"Une ancienne version de la bibliothèque est sur ce PC :\n{folder}\n\n"
+            "Reprendre ses livres, élèves, prêts et photos ?\n"
+            "L'ancien dossier ne sera pas modifié."
+        ):
+            return reprise.DECLINED
+    folder = Path(folder)
+    while True:
+        try:
+            counts = reprise.import_old(folder, data, backup=backup, old_running=old_version_running)
+            break
+        except reprise.ImportRefused as refused:
+            if refused.code == reprise.OLD_RUNNING and not silent and message_box(
+                refused.message + "\n\nFermez la fenêtre noire, puis cliquez sur OK.", MB_OKCANCEL | MB_ICONWARNING
+            ) == IDOK:
+                continue
+            tell(refused.message, MB_OK | MB_ICONWARNING)
+            return refused.code
+        except Exception as exc:
+            log.exception("Reprise impossible")
+            tell(f"La reprise des données a échoué : {exc}\n\nL'ancien dossier n'a pas été modifié.", MB_OK | MB_ICONERROR)
+            return reprise.FAILED
+    reprise.remove_old_autostart(folder, startup=startup)
+    tell(
+        f"Données reprises : {counts['library_book']} livres, {counts['library_borrower']} emprunteurs, "
+        f"{counts['library_loan']} prêts.\n\n"
+        "Connectez-vous avec votre identifiant habituel.\n"
+        f"L'ancien dossier n'a pas été modifié ({folder}). Gardez-le quelques semaines avant de le supprimer."
+    )
+    return reprise.OK
 
 
 def make_server(port=PORT):
@@ -303,9 +375,19 @@ def main(argv=None):
     commands.add_parser("stop")
     commands.add_parser("backup")
     commands.add_parser("admin")
+    takeover = commands.add_parser("import-old")
+    takeover.add_argument("dossier", nargs="?", help="dossier biblio-ecole de la version 0.1")
+    takeover.add_argument("--auto", action="store_true", help="chercher l'ancien dossier")
+    takeover.add_argument("--silent", action="store_true", help="sans aucune question ni message")
     args = parser.parse_args(argv)
     data = data_dir()
     data.mkdir(parents=True, exist_ok=True)
+    if args.command == "import-old":
+        logging.basicConfig(filename=data / "journal-reprise.txt", encoding="utf-8", level=logging.INFO,
+                            format="%(asctime)s %(levelname)s %(message)s", force=True)
+        if not args.auto and not args.dossier:
+            parser.error("donnez le dossier ou --auto")
+        return import_old_command(data, None if args.auto else args.dossier, silent=args.silent)
     try:
         if args.command == "stop":
             return 0 if request_stop(data) else 1

@@ -7,6 +7,11 @@
 ; Installation pour l'utilisateur courant, sans droits d'administrateur, dans
 ; %LOCALAPPDATA%\Programs\Biblio-ecole. Une mise à jour arrête la bibliothèque,
 ; remplace « app » et « python », et ne touche jamais au dossier « donnees ».
+;
+; Après la copie des fichiers, l'installateur propose de reprendre les données
+; d'une version 0.1 (paquet ZIP). Pour les essais automatiques, en mode silencieux :
+;   /REPRISE=auto              chercher l'ancien dossier et le reprendre
+;   /REPRISE=C:\...\biblio-ecole  reprendre ce dossier-là
 
 #ifndef AppVersion
   #error "Passez la version : ISCC /DAppVersion=x.y.z"
@@ -76,6 +81,11 @@ Type: filesandordirs; Name: "{app}\app"
 Type: filesandordirs; Name: "{app}\python"
 
 [Code]
+// Codes de tools/reprise.py
+const
+  REPRISE_INVALID = 2;
+  REPRISE_NOT_FOUND = 5;
+
 // Avant une mise à jour : arrêter la bibliothèque si elle est ouverte.
 function PrepareToInstall(var NeedsRestart: Boolean): String;
 var
@@ -90,4 +100,55 @@ begin
     if not Exec(Python, '"' + Launcher + '" stop', ExpandConstant('{app}'), SW_HIDE, ewWaitUntilTerminated, ResultCode) or (ResultCode <> 0) then
       Result := 'La bibliothèque est encore ouverte. Faites un clic droit sur son icône près de l''horloge, choisissez « Arrêter la bibliothèque », puis relancez l''installation.';
   end;
+end;
+
+// Lancer une commande du lanceur, sans console. Renvoie son code de sortie (-1 si impossible).
+function RunLauncher(Params: String): Integer;
+var
+  ResultCode: Integer;
+begin
+  if Exec(ExpandConstant('{app}\python\pythonw.exe'), '"' + ExpandConstant('{app}\app\tools\windows_launcher.py') + '" ' + Params,
+          ExpandConstant('{app}'), SW_SHOWNORMAL, ewWaitUntilTerminated, ResultCode) then
+    Result := ResultCode
+  else
+    Result := -1;
+end;
+
+// Reprendre les données d'une version 0.1 (paquet ZIP). Le lanceur pose les
+// questions et affiche le résultat ; l'ancien dossier n'est jamais modifié.
+procedure TakeOverOldVersion;
+var
+  Param, Folder: String;
+begin
+  Param := ExpandConstant('{param:REPRISE|}');
+  if WizardSilent then
+  begin
+    if Param = 'auto' then
+      RunLauncher('import-old --auto --silent')
+    else if Param <> '' then
+      RunLauncher('import-old --silent "' + Param + '"');
+    Exit;
+  end;
+  if RunLauncher('import-old --auto') <> REPRISE_NOT_FOUND then
+    Exit;
+  // Rien trouvé tout seul. Sur une mise à jour (bibliothèque déjà utilisée), ne rien demander.
+  if FileExists(ExpandConstant('{app}\donnees\db.sqlite3')) then
+    Exit;
+  if MsgBox('Aviez-vous déjà utilisé la bibliothèque sur ce PC, avec un fichier ZIP (version 0.1) ?' + #13#10#13#10 +
+            'Si oui, cliquez sur Oui puis choisissez son dossier « biblio-ecole » : ses livres, élèves et prêts seront repris.' + #13#10 +
+            'Si c''est une première installation, cliquez sur Non.',
+            mbConfirmation, MB_YESNO) <> IDYES then
+    Exit;
+  Folder := ExpandConstant('{%USERPROFILE}');
+  while BrowseForFolder('Choisissez le dossier « biblio-ecole » de l''ancienne version (celui qui contient le dossier « donnees »).', Folder, False) do
+  begin
+    if RunLauncher('import-old "' + Folder + '"') <> REPRISE_INVALID then
+      Exit;
+  end;
+end;
+
+procedure CurStepChanged(CurStep: TSetupStep);
+begin
+  if CurStep = ssPostInstall then
+    TakeOverOldVersion;
 end;

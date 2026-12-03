@@ -1,8 +1,9 @@
 name: Installateur Windows
 
 # Construit Installer-Bibliotheque-<version>.exe et l'essaie sur un vrai Windows :
-# installation, premier démarrage, arrêt, mise à jour, désinstallation.
-# Sur un tag v*, l'installateur est ajouté à la release GitHub du même nom.
+# installation, premier démarrage, arrêt, mise à jour, désinstallation, puis
+# reprise des données d'une version 0.1. Sur un tag v*, l'installateur n'est
+# ajouté à la release GitHub du même nom que si tous ces essais passent.
 
 on:
   workflow_dispatch:
@@ -129,11 +130,113 @@ jobs:
           path: dist/Installer-Bibliotheque-*.exe
           retention-days: 30
 
-      - name: Attach installer to the release
-        if: startsWith(github.ref, 'refs/tags/v')
+  reprise:
+    needs: installer
+    runs-on: windows-latest
+    name: Reprendre les données d'une version 0.1
+
+    steps:
+      - name: Download installer
+        uses: actions/download-artifact@v4
+        with:
+          name: installateur-windows
+          path: dist
+
+      - name: Install without old data
         shell: pwsh
-        env:
-          GH_TOKEN: ${{ github.token }}
         run: |
           $setup = (Get-ChildItem dist\Installer-Bibliotheque-*.exe).FullName
-          gh release upload "${{ github.ref_name }}" $setup --clobber
+          Start-Process $setup -ArgumentList '/VERYSILENT', '/SUPPRESSMSGBOXES' -Wait
+          $app = Join-Path $env:LOCALAPPDATA "Programs\Biblio-ecole"
+          if (Test-Path "$app\donnees\db.sqlite3") { throw "fresh install already has a database" }
+          "SETUP=$setup" >> $env:GITHUB_ENV
+          "APP=$app" >> $env:GITHUB_ENV
+
+      - name: Create a version 0.1 folder with data
+        shell: pwsh
+        run: |
+          $old = Join-Path $env:USERPROFILE "biblio-ecole"
+          New-Item "$old\app", "$old\donnees\media\covers" -ItemType Directory -Force | Out-Null
+          New-Item "$old\app\manage.py" -ItemType File | Out-Null
+          Set-Content "$old\donnees\media\covers\photo.jpg" "photo"
+          Set-Content "$old\donnees\.shelf-school-secret" "ancien-secret"
+          $env:BIBLIO_DATA_DIR = "$old\donnees"
+          $env:DJANGO_SECRET_KEY = "ancien-secret"
+          $env:DJANGO_SETTINGS_MODULE = "school_library.settings"
+          & "$env:APP\python\python.exe" -c "import django; django.setup(); from django.core.management import call_command; call_command('migrate', verbosity=0); from django.contrib.auth import get_user_model; from library.models import Book, Borrower; get_user_model().objects.create_superuser('ancienne', '', 'ancien-123'); Book.objects.create(title='Livre de la version 0.1'); Borrower.objects.create(first_name='Lea', last_name='Martin')"
+          if ($LASTEXITCODE -ne 0) { throw "could not create old data" }
+          $startup = Join-Path ([Environment]::GetFolderPath('Startup')) "Bibliotheque de l'ecole.bat"
+          Set-Content $startup "@echo off`r`nstart `"Bibliotheque`" /min `"$old\Demarrer la bibliotheque.bat`"" -Encoding ascii
+          "OLD=$old" >> $env:GITHUB_ENV
+          "OLD_HASH=$((Get-FileHash "$old\donnees\db.sqlite3").Hash)" >> $env:GITHUB_ENV
+
+      - name: Nothing is copied while the old black window is open
+        shell: pwsh
+        run: |
+          $listener = Start-Process "$env:APP\python\python.exe" -ArgumentList '-m', 'http.server', '8427', '--bind', '127.0.0.1' -PassThru -WindowStyle Hidden
+          for ($i = 0; $i -lt 30 -and -not (Get-NetTCPConnection -LocalPort 8427 -State Listen -ErrorAction SilentlyContinue); $i++) { Start-Sleep 1 }
+          Start-Process $env:SETUP -ArgumentList '/VERYSILENT', '/SUPPRESSMSGBOXES', "/REPRISE=$env:OLD" -Wait
+          Stop-Process -Id $listener.Id -Force
+          Get-Content "$env:APP\donnees\journal-reprise.txt" -ErrorAction SilentlyContinue
+          if (Test-Path "$env:APP\donnees\db.sqlite3") { throw "data copied while the old library was open" }
+
+      - name: The installer finds the old folder and takes everything over
+        shell: pwsh
+        run: |
+          Start-Sleep 2
+          Start-Process $env:SETUP -ArgumentList '/VERYSILENT', '/SUPPRESSMSGBOXES', '/REPRISE=auto' -Wait
+          $data = "$env:APP\donnees"
+          Get-Content "$data\journal-reprise.txt" -ErrorAction SilentlyContinue
+          if (-not (Test-Path "$data\db.sqlite3")) { throw "database not copied" }
+          if (-not (Test-Path "$data\media\covers\photo.jpg")) { throw "photos not copied" }
+          if (-not (Test-Path "$data\reprise.txt")) { throw "no takeover note" }
+          if ((Get-Content "$data\.shelf-school-secret").Trim() -ne "ancien-secret") { throw "secret not copied" }
+          if (Test-Path (Join-Path ([Environment]::GetFolderPath('Startup')) "Bibliotheque de l'ecole.bat")) { throw "old autostart still there" }
+          if ((Get-FileHash "$env:OLD\donnees\db.sqlite3").Hash -ne $env:OLD_HASH) { throw "old database modified" }
+          $env:BIBLIO_DATA_DIR = $data
+          $env:DJANGO_SECRET_KEY = "x"
+          $env:DJANGO_SETTINGS_MODULE = "school_library.settings"
+          $out = & "$env:APP\python\python.exe" -c "import django; django.setup(); from library.models import Book, Borrower; from django.contrib.auth import get_user_model; print(list(Book.objects.values_list('title', flat=True)), Borrower.objects.count(), get_user_model().objects.get().username)"
+          $out
+          if ("$out" -notmatch "Livre de la version 0.1" -or "$out" -notmatch "ancienne") { throw "unexpected data: $out" }
+          "NEW_HASH=$((Get-FileHash "$data\db.sqlite3").Hash)" >> $env:GITHUB_ENV
+
+      - name: A later update never takes over again
+        shell: pwsh
+        run: |
+          Start-Process $env:SETUP -ArgumentList '/VERYSILENT', '/SUPPRESSMSGBOXES', '/REPRISE=auto' -Wait
+          if ((Get-FileHash "$env:APP\donnees\db.sqlite3").Hash -ne $env:NEW_HASH) { throw "library overwritten by the update" }
+
+      - name: The library opens on the login page with the old accounts
+        shell: pwsh
+        working-directory: ${{ env.APP }}
+        run: |
+          Start-Process python\pythonw.exe -ArgumentList 'app\tools\windows_launcher.py', 'start', '--sans-navigateur'
+          $ok = $false
+          for ($i = 0; $i -lt 60; $i++) {
+            Start-Sleep -Seconds 1
+            try { $r = Invoke-WebRequest http://127.0.0.1:8427/staff/login/ -UseBasicParsing; $ok = $true; break } catch {}
+          }
+          if (-not $ok) { Get-Content donnees\journal.txt -ErrorAction SilentlyContinue; throw "server did not answer" }
+          if ($r.Content -notmatch 'Connexion du personnel') { throw "login page not shown" }
+          python\python.exe app\tools\windows_launcher.py stop
+
+  publier:
+    needs: [installer, reprise]
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    name: Ajouter l'installateur à la release
+
+    steps:
+      - name: Download installer
+        uses: actions/download-artifact@v4
+        with:
+          name: installateur-windows
+          path: dist
+
+      - name: Attach installer to the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+          REPO: ${{ github.repository }}
+        run: gh release upload "$TAG" dist/Installer-Bibliotheque-*.exe --clobber --repo "$REPO"
