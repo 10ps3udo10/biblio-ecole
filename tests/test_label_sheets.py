@@ -66,3 +66,19 @@ def test_copy_sheet_ignores_invalid_ids(staff_client):
 
     assert response.status_code == 200
     assert response.context["label_count"] == 0
+
+
+@pytest.mark.django_db
+def test_copy_sheet_prints_copies_of_several_selected_books(staff_client):
+    first = Book.objects.create(title="Le Gruffalo")
+    second = Book.objects.create(title="Boucle d'or")
+    other = Book.objects.create(title="Non choisi")
+    Copy.objects.create(book=first, copy_number=1)
+    Copy.objects.create(book=first, copy_number=2)
+    Copy.objects.create(book=second, copy_number=1)
+    Copy.objects.create(book=other, copy_number=1)
+
+    response = staff_client.get(reverse("copy_label_sheet"), {"books": [first.pk, second.pk, "x"]})
+
+    assert response.context["label_count"] == 3
+    assert "Non choisi" not in response.content.decode()

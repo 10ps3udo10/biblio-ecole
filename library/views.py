@@ -1695,8 +1695,16 @@ def class_label_sheet(request, pk):
 def copy_label_sheet(request):
     copies = Copy.objects.exclude(status=Copy.Status.ARCHIVED).select_related("book").order_by("book__title", "copy_number")
     book = get_object_or_404(Book, pk=request.GET["book"]) if request.GET.get("book") else None
+    book_ids = []
+    for value in request.GET.getlist("books"):
+        try:
+            book_ids.append(uuid.UUID(value))
+        except ValueError:
+            continue
     if book:
         copies = copies.filter(book=book)
+    elif book_ids:
+        copies = copies.filter(book__pk__in=book_ids)
     else:
         copy_ids = []
         for value in request.GET.getlist("copy"):

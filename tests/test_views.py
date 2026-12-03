@@ -227,7 +227,8 @@ def test_catalog_cover_fetch_selection_requires_a_valid_isbn(logged_in_client):
 
     assert eligibility == {eligible.pk: True, no_isbn.pk: False}
     assert "ISBN nécessaire".encode() in response.content
-    assert response.content.count(b'class="table-select cover-book-select"') == 1
+    assert response.content.count(b'class="table-select cover-book-select"') == 2
+    assert response.content.count(b'data-cover="1"') == 1
 
 
 @pytest.mark.django_db

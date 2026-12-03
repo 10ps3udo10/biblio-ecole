@@ -8,7 +8,7 @@
     <a class="button" href="{% url 'import_books' %}"><i data-lucide="upload" aria-hidden="true"></i>Importer un CSV</a>
     {% if show_archived %}<a class="button" href="{% url 'book_list' %}"><i data-lucide="library" aria-hidden="true"></i>Catalogue</a>{% else %}<a class="button" href="?archived=1"><i data-lucide="archive" aria-hidden="true"></i>Livres retirés</a>{% endif %}
     <a class="button" href="{% url 'export_books_csv' %}"><i data-lucide="download" aria-hidden="true"></i>Exporter en CSV</a>
-    <span class="bulk-cover-action"><button class="button" id="fetch-covers" type="submit" form="cover-fetch-form"><i data-lucide="images" aria-hidden="true"></i>Récupérer les couvertures manquantes</button><small id="cover-selection-count" aria-live="polite">0 sélectionné</small></span>
+    <span class="bulk-cover-action"><button class="button" id="fetch-covers" type="submit" form="cover-fetch-form"><i data-lucide="images" aria-hidden="true"></i>Récupérer les couvertures manquantes</button><button class="button" id="print-labels" type="submit" form="cover-fetch-form" formmethod="get" formaction="{% url 'copy_label_sheet' %}" formtarget="_blank"><i data-lucide="printer" aria-hidden="true"></i>Imprimer les étiquettes</button><small id="cover-selection-count" aria-live="polite">0 sélectionné</small></span>
   </div>
 </section>
 <form class="search" method="get"><input name="q" value="{{ query }}" placeholder="Rechercher par titre, auteur, thème, niveau, ISBN ou étagère"><input type="hidden" name="sort" value="{{ sort }}"><input type="hidden" name="direction" value="{{ direction }}"><button><i data-lucide="search" aria-hidden="true"></i>Rechercher</button></form>
@@ -23,7 +23,7 @@
       <thead><tr><th class="select-cell" scope="col"><input class="table-select" id="select-all-covers" title="Sélectionner les livres concernés sur cette page" type="checkbox" aria-label="Sélectionner les livres concernés sur cette page"></th>{% for header in sort_headers %}<th scope="col"{% if header.active %} aria-sort="{% if header.direction == 'asc' %}ascending{% else %}descending{% endif %}"{% endif %}><a class="sort-link{% if header.active %} active{% endif %}" href="?q={{ query|urlencode }}&amp;sort={{ header.key }}&amp;direction={{ header.next_direction }}">{{ header.label }}{% if header.active %}<span aria-hidden="true">{% if header.direction == "asc" %}&uarr;{% else %}&darr;{% endif %}</span>{% endif %}</a></th>{% endfor %}</tr></thead>
       <tbody>
         {% for book in books %}
-          <tr><td class="select-cell">{% if book.cover_fetch_eligible %}<input class="table-select cover-book-select" type="checkbox" name="books" value="{{ book.pk }}" aria-label="Sélectionner {{ book.title }}">{% endif %}</td><td><a href="{{ book.get_absolute_url }}">{{ book.title }}</a></td><td>{{ book.authors }}</td><td>{{ book.isbn13|default:book.isbn10 }}</td><td>{{ book.available_count }} disponible(s)</td><td>{{ book.copy_count }}</td><td><span class="cover-status {% if book.cover_image %}available{% else %}missing{% endif %}"><i data-lucide="{% if book.cover_image %}image{% elif book.cover_fetch_eligible %}image-off{% else %}barcode{% endif %}" aria-hidden="true"></i>{% if book.cover_image %}Disponible{% elif book.cover_fetch_eligible %}Manquante{% else %}ISBN nécessaire{% endif %}</span></td><td><span class="catalog-status {% if book.needs_information %}incomplete{% else %}complete{% endif %}">{% if book.needs_information %}Fiche à compléter{% else %}Fiche complète{% endif %}</span></td></tr>
+          <tr><td class="select-cell"><input class="table-select cover-book-select" type="checkbox" name="books" value="{{ book.pk }}" data-cover="{% if book.cover_fetch_eligible %}1{% endif %}" aria-label="Sélectionner {{ book.title }}"></td><td><a href="{{ book.get_absolute_url }}">{{ book.title }}</a></td><td>{{ book.authors }}</td><td>{{ book.isbn13|default:book.isbn10 }}</td><td>{{ book.available_count }} disponible(s)</td><td>{{ book.copy_count }}</td><td><span class="cover-status {% if book.cover_image %}available{% else %}missing{% endif %}"><i data-lucide="{% if book.cover_image %}image{% elif book.cover_fetch_eligible %}image-off{% else %}barcode{% endif %}" aria-hidden="true"></i>{% if book.cover_image %}Disponible{% elif book.cover_fetch_eligible %}Manquante{% else %}ISBN nécessaire{% endif %}</span></td><td><span class="catalog-status {% if book.needs_information %}incomplete{% else %}complete{% endif %}">{% if book.needs_information %}Fiche à compléter{% else %}Fiche complète{% endif %}</span></td></tr>
         {% empty %}<tr><td colspan="8">Aucun livre trouvé.</td></tr>{% endfor %}
       </tbody>
     </table>
@@ -36,10 +36,13 @@
     const choices = Array.from(document.querySelectorAll(".cover-book-select"));
     const button = document.getElementById("fetch-covers");
     const count = document.getElementById("cover-selection-count");
+    const printButton = document.getElementById("print-labels");
     if (!selectAll || !button || !count) return;
     function updateSelection() {
       const selected = choices.filter((choice) => choice.checked).length;
-      button.disabled = selected === 0;
+      const eligible = choices.filter((choice) => choice.checked && choice.dataset.cover).length;
+      button.disabled = eligible === 0;
+      if (printButton) printButton.disabled = selected === 0;
       count.textContent = selected + " sélectionné(s) sur cette page";
       selectAll.disabled = choices.length === 0;
       selectAll.checked = choices.length > 0 && selected === choices.length;
