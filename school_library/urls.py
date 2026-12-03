@@ -5,7 +5,7 @@ from django.contrib import admin
 from django.contrib.auth import views as auth_views
 from django.urls import include, path
 
-from library.auth_views import StaffLoginView
+from library.auth_views import StaffLoginView, first_admin
 
 
 admin.site.site_header = "Django Admin - Shelf-School"
@@ -14,6 +14,7 @@ admin.site.index_title = "Technical administration"
 
 
 urlpatterns = [
+    path("premier-demarrage/", first_admin, name="first_admin"),
     path(
         "staff/login/",
         StaffLoginView.as_view(),

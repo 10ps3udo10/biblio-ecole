@@ -1,0 +1,18 @@
+{% extends "library/base.html" %}
+{% block title %}Premier démarrage - Bibliothèque de l'école{% endblock %}
+{% block content %}
+<section class="staff-login-panel" aria-labelledby="first-admin-title">
+  <div class="staff-login-heading">
+    <span><i data-lucide="user-plus" aria-hidden="true"></i></span>
+    <div><p class="eyebrow">Premier démarrage</p><h1 id="first-admin-title">Créer le compte administrateur</h1><p>Ce compte sert à gérer la bibliothèque : livres, élèves, emprunts. Choisissez un identifiant et un mot de passe, puis notez-les dans un endroit sûr.</p></div>
+  </div>
+  <form method="post">
+    {% csrf_token %}
+    {{ form.non_field_errors }}
+    <p><label for="{{ form.username.id_for_label }}">Identifiant</label>{{ form.username }}{{ form.username.errors }}</p>
+    <p><label for="{{ form.password1.id_for_label }}">Mot de passe</label>{{ form.password1 }}{{ form.password1.errors }}<small class="muted">Au moins 8 caractères, pas uniquement des chiffres.</small></p>
+    <p><label for="{{ form.password2.id_for_label }}">Retapez le mot de passe</label>{{ form.password2 }}{{ form.password2.errors }}</p>
+    <button class="button primary"><i data-lucide="check" aria-hidden="true"></i>Créer le compte</button>
+  </form>
+</section>
+{% endblock %}
