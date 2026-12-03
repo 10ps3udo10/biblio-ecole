@@ -1,6 +1,6 @@
 # biblio-ecole
 
-![Version](https://img.shields.io/badge/version-0.2.0-blue)
+![Version](https://img.shields.io/badge/version-0.2.1-blue)
 
 Gestion de la bibliothèque d'une école primaire : catalogue, élèves par classe,
 prêts et retours à la douchette, étiquettes QR sur planches A4, sauvegardes.
