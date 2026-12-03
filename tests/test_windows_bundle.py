@@ -101,7 +101,9 @@ def test_french_guide_explains_the_installer():
     guide = (PROJECT / "docs" / "LISEZ-MOI.html").read_text(encoding="utf-8")
     assert '<html lang="fr">' in guide
     assert "Installer-Bibliotheque-" in guide
-    assert ".bat" not in guide
+    # Only the 0.1 takeover section may still name the old backup script.
+    assert "Demarrer la bibliotheque.bat" not in guide
+    assert guide.count(".bat") == 1 and "Sauvegarder.bat" in guide
 
 
 def test_usb_backup_needs_exactly_one_key(tmp_path):
